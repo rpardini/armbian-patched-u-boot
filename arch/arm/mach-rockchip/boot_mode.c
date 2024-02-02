@@ -22,8 +22,13 @@ int setup_boot_mode(void)
 
 #else
 
+__weak void rockchip_boot_mode_prepare_dnl_reset(void)
+{
+}
+
 void set_back_to_bootrom_dnl_flag(void)
 {
+	rockchip_boot_mode_prepare_dnl_reset();
 	writel(BOOT_BROM_DOWNLOAD, CONFIG_ROCKCHIP_BOOT_MODE_REG);
 }
 
