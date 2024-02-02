@@ -740,6 +740,31 @@ config TPL_ROCKCHIP_EARLYRETURN_TO_BROM
 	  This enables support code in the BOOT0 hook for the TPL stage
 	  to allow multiple entries.
 
+config ROCKCHIP_HANG_TO_BROM
+	bool "Reset to BootROM download mode on hang"
+	select SHOW_BOOT_PROGRESS
+	help
+	  Write BOOT_BROM_DOWNLOAD to the boot mode register and reset when
+	  U-Boot proper reports BOOTSTAGE_ID_NEED_RESET, e.g. on hang(). The
+	  first boot stage then returns to the BootROM, which enters download
+	  (MaskROM) mode, so the board can be recovered over USB.
+
+	  This gives low-level access to the board over USB after any
+	  failure, so only enable it where that is acceptable.
+
+config SPL_ROCKCHIP_HANG_TO_BROM
+	bool "Reset to BootROM download mode on hang in SPL"
+	default y if ROCKCHIP_HANG_TO_BROM
+	select SPL_SHOW_BOOT_PROGRESS
+	help
+	  Same as ROCKCHIP_HANG_TO_BROM, for U-Boot SPL: reset to BootROM
+	  download (MaskROM) mode when SPL hangs, e.g. when it cannot load
+	  the next stage from any boot device.
+
+	  Not expected to work on RK3576: its BootROM reads the flag from
+	  another register, and TF-A, which copies it there on reset, is not
+	  running yet.
+
 config SPL_MMC
 	default y if !SPL_ROCKCHIP_BACK_TO_BROM
 
