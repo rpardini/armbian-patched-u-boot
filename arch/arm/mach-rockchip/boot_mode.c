@@ -22,9 +22,8 @@ int setup_boot_mode(void)
 
 #else
 
-void set_back_to_bootrom_dnl_flag(void)
+__weak void rockchip_dnl_flag_retain_on_reset(void)
 {
-	writel(BOOT_BROM_DOWNLOAD, CONFIG_ROCKCHIP_BOOT_MODE_REG);
 }
 
 /*
@@ -78,7 +77,8 @@ void rockchip_dnl_mode_check(void)
 {
 	if (rockchip_dnl_key_pressed()) {
 		printf("download key pressed, entering download mode...");
-		set_back_to_bootrom_dnl_flag();
+		writel(BOOT_BROM_DOWNLOAD, CONFIG_ROCKCHIP_BOOT_MODE_REG);
+		rockchip_dnl_flag_retain_on_reset();
 		do_reset(NULL, 0, 0, NULL);
 	}
 }

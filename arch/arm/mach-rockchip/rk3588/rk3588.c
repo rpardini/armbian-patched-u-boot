@@ -11,10 +11,15 @@
 #include <misc.h>
 #include <spl.h>
 #include <asm/armv8/mmu.h>
+#include <asm/arch-rockchip/boot_mode.h>
 #include <asm/arch-rockchip/bootrom.h>
 #include <asm/arch-rockchip/grf_rk3588.h>
 #include <asm/arch-rockchip/hardware.h>
 #include <asm/arch-rockchip/ioc_rk3588.h>
+
+#define PMU1GRF_BASE			0xfd58a000
+#define PMU1GRF_SOC_CON1		0x0004
+#define PMU1GRF_RESET_WIDTH		0xffffU
 
 #define USB_GRF_BASE			0xfd5ac000
 #define USB3OTG0_CON1			0x001c
@@ -175,6 +180,12 @@ void rockchip_stimer_init(void)
 #endif
 
 #ifndef CONFIG_TPL_BUILD
+/* Set by TF-A */
+void rockchip_dnl_flag_retain_on_reset(void)
+{
+	rk_clrreg(PMU1GRF_BASE + PMU1GRF_SOC_CON1, PMU1GRF_RESET_WIDTH);
+}
+
 int arch_cpu_init(void)
 {
 #ifdef CONFIG_XPL_BUILD

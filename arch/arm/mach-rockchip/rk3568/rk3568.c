@@ -8,12 +8,15 @@
 #include <dm.h>
 #include <misc.h>
 #include <asm/armv8/mmu.h>
+#include <asm/arch-rockchip/boot_mode.h>
 #include <asm/arch-rockchip/bootrom.h>
 #include <asm/arch-rockchip/grf_rk3568.h>
 #include <asm/arch-rockchip/hardware.h>
 #include <dt-bindings/clock/rk3568-cru.h>
 
 #define PMUGRF_BASE			0xfdc20000
+#define PMU_GRF_SOC_CON1		0x0104
+#define PMU_GRF_RESET_HOLD		BIT(2)
 #define GRF_BASE			0xfdc60000
 #define GRF_GPIO1B_DS_2			0x218
 #define GRF_GPIO1B_DS_3			0x21c
@@ -112,6 +115,12 @@ void board_debug_uart_init(void)
 		     GPIO0D1_MASK | GPIO0D0_MASK,
 		     GPIO0D1_UART2_TXM0 << GPIO0D1_SHIFT |
 		     GPIO0D0_UART2_RXM0 << GPIO0D0_SHIFT);
+}
+
+/* Set by the vendor BL31 */
+void rockchip_dnl_flag_retain_on_reset(void)
+{
+	rk_clrreg(PMUGRF_BASE + PMU_GRF_SOC_CON1, PMU_GRF_RESET_HOLD);
 }
 
 int arch_cpu_init(void)
