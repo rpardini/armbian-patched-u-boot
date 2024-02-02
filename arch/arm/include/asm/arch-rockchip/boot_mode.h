@@ -20,6 +20,13 @@
 
 #ifndef __ASSEMBLY__
 int setup_boot_mode(void);
+
+/*
+ * SoC hook called right before BOOT_BROM_DOWNLOAD is written to the boot
+ * mode register, to make sure the register keeps its value across the
+ * reset that follows.
+ */
+void rockchip_boot_mode_prepare_dnl_reset(void);
 #endif
 
 #endif

@@ -8,12 +8,14 @@
 #include <dm.h>
 #include <misc.h>
 #include <asm/armv8/mmu.h>
+#include <asm/arch-rockchip/boot_mode.h>
 #include <asm/arch-rockchip/bootrom.h>
 #include <asm/arch-rockchip/grf_rk3568.h>
 #include <asm/arch-rockchip/hardware.h>
 #include <dt-bindings/clock/rk3568-cru.h>
 
 #define PMUGRF_BASE			0xfdc20000
+#define PMUGRF_SOC_CON1			0x0104
 #define GRF_BASE			0xfdc60000
 #define GRF_GPIO1B_DS_2			0x218
 #define GRF_GPIO1B_DS_3			0x21c
@@ -112,6 +114,17 @@ void board_debug_uart_init(void)
 		     GPIO0D1_MASK | GPIO0D0_MASK,
 		     GPIO0D1_UART2_TXM0 << GPIO0D1_SHIFT |
 		     GPIO0D0_UART2_RXM0 << GPIO0D0_SHIFT);
+}
+
+/*
+ * TF-A sets PMUGRF_SOC_CON1, which makes the global reset also clear the
+ * boot mode register: the BOOT_BROM_DOWNLOAD flag is lost and the board
+ * boots normally instead of entering download (MaskROM) mode. Clear it
+ * before the download mode reset.
+ */
+void rockchip_boot_mode_prepare_dnl_reset(void)
+{
+	writel(0x00040000, PMUGRF_BASE + PMUGRF_SOC_CON1);
 }
 
 int arch_cpu_init(void)

@@ -11,10 +11,14 @@
 #include <misc.h>
 #include <spl.h>
 #include <asm/armv8/mmu.h>
+#include <asm/arch-rockchip/boot_mode.h>
 #include <asm/arch-rockchip/bootrom.h>
 #include <asm/arch-rockchip/grf_rk3588.h>
 #include <asm/arch-rockchip/hardware.h>
 #include <asm/arch-rockchip/ioc_rk3588.h>
+
+#define PMU1GRF_BASE			0xfd58a000
+#define PMU1GRF_SOC_CON1		0x0004
 
 #define USB_GRF_BASE			0xfd5ac000
 #define USB3OTG0_CON1			0x001c
@@ -175,6 +179,17 @@ void rockchip_stimer_init(void)
 #endif
 
 #ifndef CONFIG_TPL_BUILD
+/*
+ * TF-A sets PMU1GRF_SOC_CON1, which makes the global reset also clear the
+ * boot mode register: the BOOT_BROM_DOWNLOAD flag is lost and the board
+ * boots normally instead of entering download (MaskROM) mode. Clear it
+ * before the download mode reset.
+ */
+void rockchip_boot_mode_prepare_dnl_reset(void)
+{
+	writel(0xffff0000, PMU1GRF_BASE + PMU1GRF_SOC_CON1);
+}
+
 int arch_cpu_init(void)
 {
 #ifdef CONFIG_XPL_BUILD
