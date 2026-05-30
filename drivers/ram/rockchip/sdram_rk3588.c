@@ -29,6 +29,15 @@ static int rk3588_dmc_probe(struct udevice *dev)
 	return 0;
 }
 
+#if IS_ENABLED(CONFIG_TPL_BUILD) && !CONFIG_IS_ENABLED(DM)
+
+int sdram_init(void)
+{
+	return -ENOSYS;
+}
+
+#else
+
 static int rk3588_dmc_get_info(struct udevice *dev, struct ram_info *info)
 {
 	struct dram_info *priv = dev_get_priv(dev);
@@ -55,3 +64,5 @@ U_BOOT_DRIVER(dmc_rk3588) = {
 	.probe = rk3588_dmc_probe,
 	.priv_auto = sizeof(struct dram_info),
 };
+
+#endif
