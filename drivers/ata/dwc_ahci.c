@@ -55,8 +55,20 @@ static int dwc_ahci_probe(struct udevice *dev)
 	struct dwc_ahci_priv *priv = dev_get_priv(dev);
 	int ret;
 	struct phy phy;
+	ofnode node;
 
-	ret = generic_phy_get_by_index(dev, 0, &phy);
+	/* Like Linux: first enabled sata-port subnode, else the controller */
+	if (dev_get_child_count(dev)) {
+		ret = -ENODEV;
+		dev_for_each_subnode(node, dev) {
+			if (!ofnode_is_enabled(node))
+				continue;
+			ret = generic_phy_get_by_index_nodev(node, 0, &phy);
+			break;
+		}
+	} else {
+		ret = generic_phy_get_by_index(dev, 0, &phy);
+	}
 	if (ret) {
 		pr_err("can't get the phy from DT\n");
 		return ret;
