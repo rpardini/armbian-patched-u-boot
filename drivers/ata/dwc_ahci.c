@@ -56,7 +56,7 @@ static int dwc_ahci_probe(struct udevice *dev)
 	int ret;
 	struct phy phy;
 
-	ret = generic_phy_get_by_name(dev, "sata-phy", &phy);
+	ret = generic_phy_get_by_index(dev, 0, &phy);
 	if (ret) {
 		pr_err("can't get the phy from DT\n");
 		return ret;
