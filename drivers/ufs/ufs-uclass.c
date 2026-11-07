@@ -23,6 +23,7 @@
 #include <scsi.h>
 #include <ufs.h>
 #include <asm/io.h>
+#include <asm/unaligned.h>
 #include <asm/dma-mapping.h>
 #include <linux/bitops.h>
 #include <linux/delay.h>
@@ -2328,6 +2329,59 @@ int ufs_probe_dev(int index)
 	struct udevice *dev;
 
 	return uclass_get_device(UCLASS_UFS, index, &dev);
+}
+
+int ufs_get_serial(int index, char *buf, size_t size)
+{
+	u8 dev_desc[QUERY_DESC_DEVICE_DEF_SIZE] = { };
+	u8 raw[QUERY_DESC_MAX_SIZE] = { };
+	struct ufs_hba *hba;
+	struct udevice *dev;
+	bool printable = true;
+	int i, len, ret;
+
+	ret = uclass_get_device(UCLASS_UFS, index, &dev);
+	if (ret)
+		return ret;
+	hba = dev_get_uclass_priv(dev);
+
+	ret = ufshcd_read_desc_param(hba, QUERY_DESC_IDN_DEVICE, 0, 0,
+				     dev_desc, sizeof(dev_desc));
+	if (ret)
+		return ret;
+
+	ret = ufshcd_read_desc_param(hba, QUERY_DESC_IDN_STRING,
+				     dev_desc[DEVICE_DESC_PARAM_SN], 0,
+				     raw, sizeof(raw));
+	if (ret)
+		return ret;
+
+	/* UTF-16BE characters after the descriptor header */
+	len = (raw[QUERY_DESC_LENGTH_OFFSET] - QUERY_DESC_HDR_SIZE) / 2;
+	if (len <= 0)
+		return -ENODATA;
+
+	for (i = 0; i < len; i++) {
+		u16 c = get_unaligned_be16(raw + QUERY_DESC_HDR_SIZE + i * 2);
+
+		if (c < 0x20 || c > 0x7e)
+			printable = false;
+	}
+
+	if (printable) {
+		if (len >= size)
+			return -ENOSPC;
+		for (i = 0; i < len; i++)
+			buf[i] = get_unaligned_be16(raw + QUERY_DESC_HDR_SIZE + i * 2);
+		buf[len] = '\0';
+	} else {
+		if (len * 4 >= size)
+			return -ENOSPC;
+		bin2hex(buf, raw + QUERY_DESC_HDR_SIZE, len * 2);
+		buf[len * 4] = '\0';
+	}
+
+	return 0;
 }
 
 int ufs_probe(void)
