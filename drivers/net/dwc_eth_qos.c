@@ -1674,6 +1674,10 @@ static const struct udevice_id eqos_ids[] = {
 		.data = (ulong)&eqos_mtk_config
 	},
 	{
+		.compatible = "mediatek,mt8195-gmac",
+		.data = (ulong)&eqos_mtk_config
+	},
+	{
 		.compatible = "mediatek,mt8366-gmac",
 		.data = (ulong)&eqos_mtk_config
 	},
