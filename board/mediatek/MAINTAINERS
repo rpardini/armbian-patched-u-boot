@@ -40,5 +40,6 @@ MT8195/MT8395
 M:	Macpaul Lin <Macpaul.Lin@mediatek.com>
 M:	Julien Stephan <jstephan@baylibre.com>
 S:	Maintained
+F:	board/mediatek/mt8195/
 F:	configs/mt8195.config
 F:	configs/mt8395_genio_1200_evk_defconfig
