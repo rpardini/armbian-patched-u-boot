@@ -6,6 +6,7 @@
  *         Chris-QJ Chen <chris-qj.chen@mediatek.com>
  */
 
+#include <asm/arch/misc.h>
 #include <asm/armv8/mmu.h>
 #include <asm/system.h>
 #include <dm/uclass.h>
@@ -17,7 +18,29 @@ DECLARE_GLOBAL_DATA_PTR;
 
 int dram_init(void)
 {
-	return fdtdec_setup_mem_size_base();
+	struct mtk_tfa_boot_arg *arg = MTK_TFA_BOOT_ARG;
+	int ret;
+
+	/*
+	 * The DRAM size depends on the board variant (eg 4/8/16 GiB); TF-A BL2
+	 * (with libdram) knows the actual size and passes it in a boot
+	 * argument. Fall back to the devicetree if it is not there.
+	 */
+	if (arg->magic_number == MTK_TFA_BOOT_ARG_MAGIC && arg->dram_size) {
+		gd->ram_base = CONFIG_MTK_MEM_MAP_DDR_BASE_PHY;
+		gd->ram_size = arg->dram_size;
+	} else {
+		ret = fdtdec_setup_mem_size_base();
+		if (ret)
+			return ret;
+	}
+
+	/* Map exactly the available DRAM, which might exceed the Kconfig default */
+	mem_map[0].virt = gd->ram_base;
+	mem_map[0].phys = gd->ram_base;
+	mem_map[0].size = gd->ram_size;
+
+	return 0;
 }
 
 phys_addr_t board_get_usable_ram_top(phys_size_t total_size)
