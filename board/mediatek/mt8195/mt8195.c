@@ -5,8 +5,35 @@
 
 #include <env.h>
 #include <init.h>
+#include <asm/io.h>
+#include <dm/ofnode.h>
+#include <linux/bitops.h>
 #include <ufs.h>
 #include <u-boot/sha256.h>
+
+#define PERICFG_IOMMU_1		0x714
+#define PERICFG_IOMMU_PCIE	GENMASK(19, 16)	/* PCIe1, PCIe0 */
+
+/*
+ * Linux routes PCIe DMA through the infra IOMMU by setting per-port bits in
+ * pericfg_ao, which survive a warm reboot. U-Boot has no IOMMU driver, so
+ * clear them; otherwise PCIe devices (eg. an xHCI) cannot do DMA.
+ */
+static void mt8195_pcie_iommu_bypass(void)
+{
+	ofnode node;
+	fdt_addr_t base;
+
+	node = ofnode_by_compatible(ofnode_null(), "mediatek,mt8195-pericfg_ao");
+	if (!ofnode_valid(node))
+		return;
+
+	base = ofnode_get_addr(node);
+	if (base == FDT_ADDR_T_NONE)
+		return;
+
+	clrbits_le32(base + PERICFG_IOMMU_1, PERICFG_IOMMU_PCIE);
+}
 
 /*
  * Without other unique storage, use the UFS serial number as serial# (also
@@ -49,6 +76,7 @@ int board_late_init(void)
 	if (CONFIG_DEFAULT_FDT_FILE[0] && !env_get("fdtfile"))
 		env_set("fdtfile", CONFIG_DEFAULT_FDT_FILE);
 
+	mt8195_pcie_iommu_bypass();
 	mt8195_setup_serial_and_ethaddr();
 
 	return 0;
