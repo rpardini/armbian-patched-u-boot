@@ -31,6 +31,14 @@ config PHY_MTK_MIPI_DSI
 	  Support for the MIPI TX D-PHY found on MediaTek SoCs such as the
 	  MT8183 and MT8365. The PHY provides the D-PHY lanes and their PLL.
 
+config PHY_MTK_PCIE
+	bool "MediaTek PCIe PHY driver"
+	depends on ARCH_MEDIATEK
+	depends on PHY
+	help
+	  Support for the PCIe PHY on MediaTek chipsets, eg. MT8195. It
+	  powers the PHY on; efuse calibration is not supported.
+
 config PHY_MTK_TPHY
 	bool "MediaTek T-PHY Driver"
 	depends on PHY
