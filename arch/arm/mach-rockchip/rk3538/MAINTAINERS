@@ -3,3 +3,9 @@ M:	Jonas Karlman <jonas@kwiboo.se>
 S:	Maintained
 N:	rk3538-generic
 F:	configs/generic-rk3538_defconfig
+
+MEKOTRONICS-R35
+M:	Ricardo Pardini <ricardo@pardini.net>
+S:	Maintained
+F:	arch/arm/dts/rk3539-mekotronics-r35*
+F:	configs/mekotronics-r35-rk3539_defconfig

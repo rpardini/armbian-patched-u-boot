@@ -120,6 +120,7 @@ List of mainline supported Rockchip boards:
 
 * rk3538
      - Generic RK3538/RK3539 (generic-rk3538)
+     - Mekotronics R35 (mekotronics-r35-rk3539)
 
 * rk3562
      - Generic RK3562 (generic-rk3562)
