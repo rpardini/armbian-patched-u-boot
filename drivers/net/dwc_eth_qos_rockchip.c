@@ -1508,6 +1508,20 @@ static int eqos_probe_resources_rk(struct udevice *dev)
 		data->integrated_phy = ofnode_read_bool(args.node,
 							"phy-is-integrated");
 
+	/*
+	 * An integrated PHY may be held in reset after power-on, and does not
+	 * answer on MDIO until its reset controls are deasserted.
+	 */
+	if (data->integrated_phy) {
+		struct reset_ctl phy_reset;
+
+		for (int i = 0; !reset_get_by_index_nodev(args.node, i,
+							  &phy_reset); i++) {
+			reset_deassert(&phy_reset);
+			reset_free(&phy_reset);
+		}
+	}
+
 	/* snps,reset props are deprecated, do bare minimum to support them */
 	if (dev_read_bool(dev, "snps,reset-active-low"))
 		reset_flags |= GPIOD_ACTIVE_LOW;
