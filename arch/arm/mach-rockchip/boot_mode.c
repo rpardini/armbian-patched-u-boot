@@ -40,7 +40,7 @@ void set_back_to_bootrom_dnl_flag(void)
 __weak int rockchip_dnl_key_pressed(void)
 {
 #if CONFIG_IS_ENABLED(ADC)
-	unsigned int val;
+	unsigned int val, mask, max = KEY_DOWN_MAX_VAL;
 	struct udevice *dev;
 	struct uclass *uc;
 	int ret;
@@ -51,7 +51,8 @@ __weak int rockchip_dnl_key_pressed(void)
 
 	ret = -ENODEV;
 	uclass_foreach_dev(dev, uc) {
-		if (!strncmp(dev->name, "saradc", 6)) {
+		if (!strncmp(dev->name, "saradc", 6) ||
+		    !strcmp(dev->driver->name, "rockchip_saradc")) {
 			ret = adc_channel_single_shot(dev->name, 1, &val);
 			break;
 		}
@@ -65,7 +66,11 @@ __weak int rockchip_dnl_key_pressed(void)
 		return false;
 	}
 
-	if ((val >= KEY_DOWN_MIN_VAL) && (val <= KEY_DOWN_MAX_VAL))
+	/* KEY_DOWN_MAX_VAL is for a 10-bit SARADC, scale it to the resolution */
+	if (!adc_data_mask(dev, &mask) && mask > 0x3ff)
+		max = KEY_DOWN_MAX_VAL * (mask + 1) / 1024;
+
+	if (val >= KEY_DOWN_MIN_VAL && val <= max)
 		return true;
 	else
 		return false;
