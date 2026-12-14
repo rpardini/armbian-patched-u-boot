@@ -357,6 +357,51 @@ cannot locate any boot firmware and falls back into Mask ROM mode:
 * NAND: connect pin 8 and 9 of the NAND flash with a needle.
 * eMMC: connect the clock line to ground.
 
+Download key
+^^^^^^^^^^^^
+
+When U-Boot proper finds the download (recovery) key pressed at boot, it
+writes BOOT_BROM_DOWNLOAD to the boot mode register and resets. The first
+boot stage (e.g. the Rockchip DDR init blob) finds the flag and returns to
+the BootROM, which then enters MaskROM mode.
+
+By default the key is read from channel 1 of an ADC device named
+``saradc*``, and is pressed if the raw value is 0-30. A board can instead
+point at a button from its device tree, in its ``-u-boot.dtsi``:
+
+.. code-block:: dts
+
+        / {
+                options {
+                        u-boot {
+                                recovery-button = <&{/adc-keys/button-recovery}>;
+                        };
+                };
+        };
+
+or read the key from another SARADC channel, with a threshold that works
+for 10, 12 and 13-bit SARADCs, with ``CONFIG_ROCKCHIP_RECOVERY_ADC``,
+``CONFIG_ROCKCHIP_RECOVERY_ADC_CHANNEL`` and
+``CONFIG_ROCKCHIP_RECOVERY_ADC_MAX_MV``.
+
+Instead of resetting to MaskROM mode, the key can also export a block
+device over USB, with ``CONFIG_ROCKCHIP_RECOVERY_ACTION_UMS`` (``ums``) or
+``CONFIG_ROCKCHIP_RECOVERY_ACTION_ROCKUSB`` (``rockusb``, for rkdeveloptool)
+and the device in ``CONFIG_ROCKCHIP_RECOVERY_ACTION_ARGS`` (default
+``mmc 0``). The ``recovery-action`` (``bootrom``, ``ums`` or ``rockusb``)
+and ``recovery-action-args`` properties of ``/options/u-boot`` override
+these per board.
+
+With ``CONFIG_ROCKCHIP_HANG_TO_BROM`` and
+``CONFIG_SPL_ROCKCHIP_HANG_TO_BROM``, U-Boot proper and SPL also reset to
+MaskROM mode when they hang, e.g. when SPL cannot load the next stage.
+This gives low-level access to the board over USB after any failure, so it
+is disabled by default.
+This is not expected to work in SPL on RK3576, where it depends on TF-A.
+
+The ``rbrom`` command resets to MaskROM mode from the U-Boot prompt, and so
+does ``rkdeveloptool rd 3`` while the ``rockusb`` command is running.
+
 Flashing
 --------
 
