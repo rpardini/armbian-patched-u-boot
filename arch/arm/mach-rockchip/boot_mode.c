@@ -5,6 +5,7 @@
 
 #include <adc.h>
 #include <bootstage.h>
+#include <cli.h>
 #include <command.h>
 #include <env.h>
 #include <log.h>
@@ -87,6 +88,54 @@ __weak int rockchip_dnl_key_pressed(void)
 #endif
 }
 
+enum rockchip_recovery_action {
+	RECOVERY_ACTION_BOOTROM,
+	RECOVERY_ACTION_UMS,
+	RECOVERY_ACTION_ROCKUSB,
+};
+
+static enum rockchip_recovery_action rockchip_recovery_action(const char **args)
+{
+	*args = CONFIG_ROCKCHIP_RECOVERY_ACTION_ARGS;
+
+	if (IS_ENABLED(CONFIG_ROCKCHIP_RECOVERY_ACTION_UMS))
+		return RECOVERY_ACTION_UMS;
+	if (IS_ENABLED(CONFIG_ROCKCHIP_RECOVERY_ACTION_ROCKUSB))
+		return RECOVERY_ACTION_ROCKUSB;
+
+	return RECOVERY_ACTION_BOOTROM;
+}
+
+static void rockchip_recovery_run(const char *cmd, const char *args)
+{
+	char buf[64];
+
+	snprintf(buf, sizeof(buf), "%s 0 %s", cmd, args);
+	printf("running \"%s\" ...\n", buf);
+	/* This runs before cli_init(): the Hush parser is not set up yet */
+	cli_simple_run_command(buf, 0);
+}
+
+static void rockchip_recovery(void)
+{
+	enum rockchip_recovery_action action;
+	const char *args;
+
+	action = rockchip_recovery_action(&args);
+
+	switch (action) {
+	case RECOVERY_ACTION_UMS:
+		rockchip_recovery_run("ums", args);
+		break;
+	case RECOVERY_ACTION_ROCKUSB:
+		rockchip_recovery_run("rockusb", args);
+		break;
+	default:
+		rockchip_reset_to_dnl_mode();
+		break;
+	}
+}
+
 #if CONFIG_IS_ENABLED(ROCKCHIP_HANG_TO_BROM)
 void show_boot_progress(int val)
 {
@@ -99,7 +148,7 @@ static void rockchip_dnl_mode_check(void)
 {
 	if (rockchip_dnl_key_pressed()) {
 		puts("download key pressed, ");
-		rockchip_reset_to_dnl_mode();
+		rockchip_recovery();
 	}
 }
 
