@@ -975,6 +975,34 @@ config ROCKCHIP_RECOVERY_ACTION_ARGS
 	  The "<devtype> <dev>" arguments passed to ums or rockusb by the
 	  ums and rockusb recovery actions, e.g. "mmc 0".
 
+config ROCKCHIP_RECOVERY_ADC
+	bool "Read the download key from a configurable SARADC channel"
+	depends on ADC && SARADC_ROCKCHIP
+	help
+	  Read the download key from the Rockchip SARADC channel set in
+	  ROCKCHIP_RECOVERY_ADC_CHANNEL, with a threshold that works for
+	  any SARADC resolution (10, 12 or 13 bits).
+
+	  When disabled, the download key is read as before: only from an
+	  ADC device named "saradc*", channel 1, pressed if the raw value
+	  is 0-30.
+
+config ROCKCHIP_RECOVERY_ADC_CHANNEL
+	int "SARADC channel of the download key"
+	depends on ROCKCHIP_RECOVERY_ADC
+	default 1
+
+config ROCKCHIP_RECOVERY_ADC_MAX_MV
+	int "Highest SARADC voltage (mV) for a pressed download key"
+	depends on ROCKCHIP_RECOVERY_ADC
+	default 0
+	help
+	  The download key is pressed when the channel reads at most this
+	  many mV. This needs the SARADC reference voltage (vref-supply or
+	  vdd-microvolts in the device tree). 0 uses 30/1024 of the full
+	  scale instead (raw 0-30 on a 10-bit SARADC, 0-120 on 12-bit,
+	  0-240 on 13-bit), which needs no reference voltage.
+
 config ROCKCHIP_RK8XX_DISABLE_BOOT_ON_POWERON
 	bool "Disable device boot on power plug-in"
 	depends on PMIC_RK8XX
