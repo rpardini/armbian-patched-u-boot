@@ -5,6 +5,7 @@
 
 #include <adc.h>
 #include <bootstage.h>
+#include <button.h>
 #include <cli.h>
 #include <command.h>
 #include <env.h>
@@ -12,6 +13,7 @@
 #include <asm/io.h>
 #include <asm/arch-rockchip/boot_mode.h>
 #include <dm/device.h>
+#include <dm/ofnode.h>
 #include <dm/uclass.h>
 #include <linux/printk.h>
 
@@ -112,8 +114,53 @@ static int rockchip_dnl_key_adc_pressed(void)
 }
 #endif
 
+/*
+ * Read the download key from the button referenced by the recovery-button
+ * property of /options/u-boot, e.g. in a board -u-boot.dtsi:
+ *
+ *	/ {
+ *		options {
+ *			u-boot {
+ *				recovery-button = <&{/adc-keys/button-recovery}>;
+ *			};
+ *		};
+ *	};
+ *
+ * Return: 1 if pressed, 0 if not, -ENOENT if no recovery-button is set.
+ */
+static int rockchip_dnl_key_button_pressed(void)
+{
+	struct udevice *dev;
+	enum button_state_t state;
+	ofnode node;
+	int ret;
+
+	if (!CONFIG_IS_ENABLED(BUTTON) ||
+	    ofnode_options_get_by_phandle("recovery-button", &node))
+		return -ENOENT;
+
+	ret = uclass_get_device_by_ofnode(UCLASS_BUTTON, node, &dev);
+	if (ret) {
+		pr_err("%s: recovery-button %s is not a button: %d\n",
+		       __func__, ofnode_get_name(node), ret);
+		return 0;
+	}
+
+	state = button_get_state(dev);
+	printf("download key: %s %s\n", dev->name,
+	       state == BUTTON_ON ? "pressed" : "released");
+
+	return state == BUTTON_ON;
+}
+
 __weak int rockchip_dnl_key_pressed(void)
 {
+	int pressed;
+
+	pressed = rockchip_dnl_key_button_pressed();
+	if (pressed >= 0)
+		return pressed;
+
 #if CONFIG_IS_ENABLED(ROCKCHIP_RECOVERY_ADC)
 	return rockchip_dnl_key_adc_pressed();
 #elif CONFIG_IS_ENABLED(ADC)
@@ -157,9 +204,33 @@ enum rockchip_recovery_action {
 	RECOVERY_ACTION_ROCKUSB,
 };
 
+/*
+ * The recovery-action and recovery-action-args properties of
+ * /options/u-boot override the Kconfig action and arguments.
+ */
 static enum rockchip_recovery_action rockchip_recovery_action(const char **args)
 {
+	const char *action, *dt_args;
+
 	*args = CONFIG_ROCKCHIP_RECOVERY_ACTION_ARGS;
+
+	dt_args = ofnode_options_read_str("recovery-action-args");
+	if (dt_args)
+		*args = dt_args;
+
+	action = ofnode_options_read_str("recovery-action");
+	if (action) {
+		if (!strcmp(action, "bootrom"))
+			return RECOVERY_ACTION_BOOTROM;
+		if (!strcmp(action, "ums") &&
+		    IS_ENABLED(CONFIG_CMD_USB_MASS_STORAGE))
+			return RECOVERY_ACTION_UMS;
+		if (!strcmp(action, "rockusb") && IS_ENABLED(CONFIG_CMD_ROCKUSB))
+			return RECOVERY_ACTION_ROCKUSB;
+
+		pr_warn("%s: recovery-action \"%s\" not supported\n",
+			__func__, action);
+	}
 
 	if (IS_ENABLED(CONFIG_ROCKCHIP_RECOVERY_ACTION_UMS))
 		return RECOVERY_ACTION_UMS;
