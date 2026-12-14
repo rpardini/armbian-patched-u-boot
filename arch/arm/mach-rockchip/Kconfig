@@ -658,6 +658,43 @@ config ROCKCHIP_BOOT_MODE_REG
 	  The Soc will enter to different boot mode(defined in asm/arch-rockchip/boot_mode.h)
 	  according to the value from this register.
 
+choice
+	prompt "Action when the download key is pressed at boot"
+	default ROCKCHIP_RECOVERY_ACTION_BOOTROM
+	help
+	  What U-Boot proper does when it finds the download (recovery) key
+	  pressed at boot.
+
+config ROCKCHIP_RECOVERY_ACTION_BOOTROM
+	bool "Reset to BootROM download (MaskROM) mode"
+	help
+	  Write BOOT_BROM_DOWNLOAD to the boot mode register and reset, so
+	  the BootROM enters download (MaskROM) mode.
+
+config ROCKCHIP_RECOVERY_ACTION_UMS
+	bool "Export a block device as USB mass storage (ums)"
+	depends on CMD_USB_MASS_STORAGE
+	help
+	  Run "ums 0 <ROCKCHIP_RECOVERY_ACTION_ARGS>". Boot continues when
+	  ums is interrupted with Ctrl-C.
+
+config ROCKCHIP_RECOVERY_ACTION_ROCKUSB
+	bool "Export a block device over Rockchip USB (rockusb)"
+	depends on CMD_ROCKUSB
+	help
+	  Run "rockusb 0 <ROCKCHIP_RECOVERY_ACTION_ARGS>", for use with
+	  rkdeveloptool. Boot continues when rockusb is interrupted with
+	  Ctrl-C.
+
+endchoice
+
+config ROCKCHIP_RECOVERY_ACTION_ARGS
+	string "Device for the ums and rockusb recovery actions"
+	default "mmc 0"
+	help
+	  The "<devtype> <dev>" arguments passed to ums or rockusb by the
+	  ums and rockusb recovery actions, e.g. "mmc 0".
+
 config ROCKCHIP_RK8XX_DISABLE_BOOT_ON_POWERON
 	bool "Disable device boot on power plug-in"
 	depends on PMIC_RK8XX
