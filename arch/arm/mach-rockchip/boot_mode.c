@@ -51,9 +51,72 @@ static void rockchip_reset_to_dnl_mode(void)
 #define KEY_DOWN_MIN_VAL	0
 #define KEY_DOWN_MAX_VAL	30
 
+#if CONFIG_IS_ENABLED(ROCKCHIP_RECOVERY_ADC)
+/*
+ * KEY_DOWN_MAX_VAL was written for a 10-bit SARADC. Newer SARADCs have a
+ * 12-bit (e.g. RK3576, RK3588) or 13-bit (e.g. RV1126B, RK3538) resolution,
+ * so scale it to the resolution of the device, or use a voltage threshold.
+ */
+static int rockchip_dnl_key_adc_pressed(void)
+{
+	const int channel = CONFIG_ROCKCHIP_RECOVERY_ADC_CHANNEL;
+	const int max_mv = CONFIG_ROCKCHIP_RECOVERY_ADC_MAX_MV;
+	unsigned int val, mask, max;
+	struct udevice *dev;
+	struct uclass *uc;
+	int ret, uv;
+
+	ret = uclass_get(UCLASS_ADC, &uc);
+	if (ret)
+		return false;
+
+	ret = -ENODEV;
+	uclass_foreach_dev(dev, uc) {
+		if (!strcmp(dev->driver->name, "rockchip_saradc")) {
+			ret = adc_channel_single_shot(dev->name, channel, &val);
+			break;
+		}
+	}
+
+	if (ret == -ENODEV) {
+		pr_warn("%s: no saradc device found\n", __func__);
+		return false;
+	} else if (ret) {
+		pr_err("%s: %s channel %d read failed: %d\n", __func__,
+		       dev->name, channel, ret);
+		return false;
+	}
+
+	if (max_mv > 0) {
+		ret = adc_raw_to_uV(dev, val, &uv);
+		if (ret) {
+			pr_err("%s: %s: no reference voltage: %d\n", __func__,
+			       dev->name, ret);
+			return false;
+		}
+
+		printf("download key: %s channel %d = %d mV (pressed if <= %d mV)\n",
+		       dev->name, channel, uv / 1000, max_mv);
+
+		return uv <= max_mv * 1000;
+	}
+
+	max = KEY_DOWN_MAX_VAL;
+	if (!adc_data_mask(dev, &mask) && mask > 0x3ff)
+		max = KEY_DOWN_MAX_VAL * (mask + 1) / 1024;
+
+	printf("download key: %s channel %d = %u (pressed if %u-%u)\n",
+	       dev->name, channel, val, KEY_DOWN_MIN_VAL, max);
+
+	return val <= max;
+}
+#endif
+
 __weak int rockchip_dnl_key_pressed(void)
 {
-#if CONFIG_IS_ENABLED(ADC)
+#if CONFIG_IS_ENABLED(ROCKCHIP_RECOVERY_ADC)
+	return rockchip_dnl_key_adc_pressed();
+#elif CONFIG_IS_ENABLED(ADC)
 	unsigned int val;
 	struct udevice *dev;
 	struct uclass *uc;
