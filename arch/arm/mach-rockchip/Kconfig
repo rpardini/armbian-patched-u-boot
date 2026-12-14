@@ -665,6 +665,10 @@ choice
 	  What U-Boot proper does when it finds the download (recovery) key
 	  pressed at boot.
 
+	  The recovery-action ("bootrom", "ums" or "rockusb") and
+	  recovery-action-args properties of /options/u-boot in the device
+	  tree override this and ROCKCHIP_RECOVERY_ACTION_ARGS.
+
 config ROCKCHIP_RECOVERY_ACTION_BOOTROM
 	bool "Reset to BootROM download (MaskROM) mode"
 	help
@@ -703,9 +707,10 @@ config ROCKCHIP_RECOVERY_ADC
 	  ROCKCHIP_RECOVERY_ADC_CHANNEL, with a threshold that works for
 	  any SARADC resolution (10, 12 or 13 bits).
 
-	  When disabled, the download key is read as before: only from an
-	  ADC device named "saradc*", channel 1, pressed if the raw value
-	  is 0-30.
+	  A recovery-button in /options/u-boot in the device tree takes
+	  precedence. When neither is set, the download key is read as
+	  before: only from an ADC device named "saradc*", channel 1,
+	  pressed if the raw value is 0-30.
 
 config ROCKCHIP_RECOVERY_ADC_CHANNEL
 	int "SARADC channel of the download key"
