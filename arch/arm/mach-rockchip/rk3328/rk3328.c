@@ -5,10 +5,13 @@
 
 #include <init.h>
 #include <asm/arch-rockchip/bootrom.h>
+#include <asm/arch-rockchip/cru_rk3328.h>
 #include <asm/arch-rockchip/hardware.h>
 #include <asm/arch-rockchip/grf_rk3328.h>
 #include <asm/arch-rockchip/uart.h>
 #include <asm/armv8/mmu.h>
+#include <asm/io.h>
+#include <linux/bitops.h>
 
 #define CRU_BASE		0xFF440000
 #define GRF_BASE		0xFF100000
@@ -63,9 +66,20 @@ struct mm_region *mem_map = rk3328_mem_map;
 int arch_cpu_init(void)
 {
 #ifdef CONFIG_XPL_BUILD
+	struct rk3328_cru *cru = (struct rk3328_cru *)CRU_BASE;
 	u32 reg;
 
 	/* We do some SoC one time setting here. */
+
+	/*
+	 * Make the watchdog and TSADC trigger a first global reset
+	 * (CRU_GLB_CNT_TH wdt_glb_srst_ctrl, tsadc_glb_srst_ctrl). The default,
+	 * a second global reset, leaves the GRF and the GPIOs as they were, so
+	 * e.g. the SD card's power switch and I/O settings keep the state the
+	 * OS gave them and the BootROM may fail to load from the card: the board
+	 * hangs instead of rebooting. PX30 and RK3399 do the same.
+	 */
+	setbits_le32(&cru->glb_cnt_th, BIT(15) | BIT(14));
 
 	/* Disable the ddr secure region setting to make it non-secure */
 	rk_setreg(FW_DDR_CON_REG, 0x200);

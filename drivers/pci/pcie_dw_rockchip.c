@@ -267,20 +267,31 @@ static int rk_pcie_link_up(struct rk_pcie *priv)
 	mdelay(100);
 	if (dm_gpio_is_valid(&priv->rst_gpio))
 		dm_gpio_set_value(&priv->rst_gpio, 1);
+	/*
+	 * PCIe r6.0 sec 6.6.1 requires a 100 ms delay before the first
+	 * Configuration Request. For ports supporting up to 5.0 GT/s, measure
+	 * the delay from the end of Conventional Reset. For faster ports,
+	 * measure it from the end of Link Training.
+	 */
+	if (priv->gen <= LINK_SPEED_GEN_2)
+		mdelay(100);
 
 	/* Check if the link is up or not */
-	for (retries = 0; retries < 10; retries++) {
+	for (retries = 0; retries < 25; retries++) {
 		if (is_link_up(priv))
 			break;
 
 		mdelay(100);
 	}
 
-	if (retries >= 10) {
+	if (retries >= 25) {
 		dev_err(priv->dw.dev, "PCIe-%d Link Fail\n",
 			dev_seq(priv->dw.dev));
 		return -EIO;
 	}
+
+	if (priv->gen > LINK_SPEED_GEN_2)
+		mdelay(100);
 
 	dev_info(priv->dw.dev, "PCIe Link up, LTSSM is 0x%x\n",
 		 rk_pcie_readl_apb(priv, PCIE_CLIENT_LTSSM_STATUS));
