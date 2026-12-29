@@ -835,6 +835,15 @@ config SPL_ROCKCHIP_HANG_TO_BROM
 	  another register, and TF-A, which copies it there on reset, is not
 	  running yet.
 
+config CMD_RBROM
+	bool "rbrom command"
+	depends on CMDLINE && ROCKCHIP_BOOT_MODE_REG != 0
+	default y
+	help
+	  Add the rbrom command, which resets the board to BootROM download
+	  (MaskROM) mode, for recovery over USB. Same name as in the vendor
+	  U-Boot.
+
 config SPL_MMC
 	default y if !SPL_ROCKCHIP_BACK_TO_BROM
 

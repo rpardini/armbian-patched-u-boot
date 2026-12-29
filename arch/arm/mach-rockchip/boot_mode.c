@@ -30,7 +30,7 @@ __weak void rockchip_dnl_flag_retain_on_reset(void)
 {
 }
 
-static void rockchip_reset_to_dnl_mode(void)
+void rockchip_reset_to_dnl_mode(void)
 {
 	puts("entering download mode ...\n");
 	writel(BOOT_BROM_DOWNLOAD, CONFIG_ROCKCHIP_BOOT_MODE_REG);

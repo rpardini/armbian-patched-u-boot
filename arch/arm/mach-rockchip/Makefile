@@ -17,6 +17,7 @@ obj-spl-$(CONFIG_ROCKCHIP_RK3036) += rk3036-board-spl.o spl_common.o
 
 ifeq ($(CONFIG_XPL_BUILD)$(CONFIG_TPL_BUILD),)
 obj-$(CONFIG_ROCKCHIP_COMMON_BOARD) += board.o
+obj-$(CONFIG_CMD_RBROM) += cmd_rbrom.o
 endif
 
 ifeq ($(CONFIG_TPL_BUILD),)

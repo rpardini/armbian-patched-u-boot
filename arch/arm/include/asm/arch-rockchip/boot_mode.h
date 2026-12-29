@@ -21,6 +21,7 @@
 #ifndef __ASSEMBLY__
 int setup_boot_mode(void);
 void rockchip_dnl_flag_retain_on_reset(void);
+void rockchip_reset_to_dnl_mode(void);
 #endif
 
 #endif
