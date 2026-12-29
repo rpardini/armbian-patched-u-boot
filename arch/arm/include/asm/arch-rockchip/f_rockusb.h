@@ -8,6 +8,7 @@
 #ifndef _F_ROCKUSB_H_
 #define _F_ROCKUSB_H_
 #include <blk.h>
+#include <linux/usb/composite.h>
 
 #define ROCKUSB_VERSION		"0.1"
 
@@ -28,6 +29,9 @@
 
 #define RKUSB_BUF_SIZE		EP_BUFFER_SIZE * 2
 #define RKBLOCK_BUF_SIZE		4096
+
+/* K_FW_RESET subcode */
+#define RKUSB_RESET_MASKROM		3
 
 #define RKUSB_STATUS_IDLE			0
 #define RKUSB_STATUS_CMD			1
@@ -132,4 +136,5 @@ struct f_rockusb {
 
 /* init rockusb device, tell rockusb which device you want to read/write*/
 void rockusb_dev_init(char *dev_type, int dev_index);
+void rkusb_set_reboot_flag(int flag);
 #endif /* _F_ROCKUSB_H_ */

@@ -12,6 +12,7 @@
 #include <log.h>
 #include <asm/io.h>
 #include <asm/arch-rockchip/boot_mode.h>
+#include <asm/arch-rockchip/f_rockusb.h>
 #include <dm/device.h>
 #include <dm/ofnode.h>
 #include <dm/uclass.h>
@@ -37,6 +38,14 @@ void rockchip_reset_to_dnl_mode(void)
 	rockchip_dnl_flag_retain_on_reset();
 	do_reset(NULL, 0, 0, NULL);
 }
+
+#if CONFIG_IS_ENABLED(USB_FUNCTION_ROCKUSB)
+void rkusb_set_reboot_flag(int flag)
+{
+	if (flag == RKUSB_RESET_MASKROM)
+		rockchip_reset_to_dnl_mode();
+}
+#endif
 
 /*
  * detect download key status by adc, most rockchip
